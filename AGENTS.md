@@ -23,7 +23,8 @@ FocusOnIt: macOS 专注 App — 前台 App 监控，白名单外应用激活即�
 
 - `AppMonitor.swift` — NSWorkspace 前台切换监听 + 已安装 App 扫描；`isRunning` = observer 存在。
 - `FocusInterceptor.swift` — 核心拦截：`shouldIntercept` 跳过空 bundleId / 自身 `Bundle.main.bundleIdentifier` / `systemApps` / 白名单；命中即 `terminate()`，失败 `forceTerminate()`。**无倒计时/宽限期**。`systemApps`（ck Dock 等）含 `com.apple.ActivityMonitor`，访达不在其中（可被拦截）。**`systemApps` 必须全小写**（比较时 `bundleId.lowercased()`）；已含 Touch ID 弹窗 `com.apple.localauthentication.uiagent`（coreautha，拦截会导致指纹验证无响应）与 `com.apple.securityagent`。
-- `MonitoringPlugin.swift` — MethodChannel `com.focusonit/monitoring`、EventChannel `com.focusonit/monitoring/events`、窗口通道 + 各组件装配。MethodChannel 的 `start/stop` 会同步菜单栏图标状态。
+- `MonitoringPlugin.swift` — MethodChannel `com.focusonit/monitoring`、EventChannel `com.focusonit/monitoring/events`、窗口通道 + 各组件装配。MethodChannel 的 `start/stop` 会同步菜单栏图标状态，并启停看门狗。
+- **看门狗**（MonitoringPlugin 内，0.5s 轮询 `.common` 模式）：激活通知可能丢失，且优雅退出的 quit Apple Event 会被目标 App 吞掉（如 Chrome 拖拽 tab 时主线程处于模态跟踪循环），故每 tick 检查 `frontmostApplication` 兜底补杀；已杀过的 pid 宽限 3 秒后仍存活则升级 `forceTerminate`（SIGKILL），升级前重新确认 pid 存活避免重复事件。
 - `PasswordGate.swift` — 密码仅存 SHA-256 摘要（盐 `focusOnIt.v1`，UserDefaults `focusOnIt.passwordHash`）；**未设置密码时 `verify` 恒通过**，只有设置过密码才拦截（菜单栏退出也遵循此逻辑）。
 - `BiometricAuth.swift` — Touch ID 封装（LocalAuthentication）：`status` 供 UI 判断入口，`authenticate` 回调结果码（userCancel / authenticationFailed / lockout / notEnrolled / notAvailable）；指纹不可用时调用方回退密码。
 - `MenuBarController.swift` — 菜单栏图标 + 下拉菜单（显示/隐藏主窗口、退出需密码）。退出流程：密码已设置且指纹可用时先弹 Touch ID（取消即中止），失败回退密码框。图标随监控状态变色：开→绿色 `eye.fill`，关→斜线 `eye.slash`。

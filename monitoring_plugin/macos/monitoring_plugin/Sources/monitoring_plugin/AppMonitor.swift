@@ -74,6 +74,11 @@ final class AppMonitor {
         return MonitoredApp(runningApp: app, iconPNG: iconPNG(for: app)).json
     }
 
+    /// 看门狗轮询用：直接取前台应用对象（拦截需要 NSRunningApplication）。
+    func frontmostRunningApp() -> NSRunningApplication? {
+        workspace.frontmostApplication
+    }
+
     /// 按 bundleId 查找运行中的应用。
     func runningApp(bundleId: String) -> NSRunningApplication? {
         workspace.runningApplications.first {

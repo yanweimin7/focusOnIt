@@ -81,6 +81,14 @@ final class FocusInterceptor {
         }
     }
 
+    /// 看门狗升级路径：优雅退出被吞（如对方正处在拖拽等模态循环中）时，
+    /// 直接 SIGKILL，不依赖目标 App 主线程配合。
+    func forceTerminate(_ app: NSRunningApplication) {
+        let json = MonitoredApp(runningApp: app).json
+        app.forceTerminate()
+        emit("terminated", json, ["force": true])
+    }
+
     // MARK: - 外部主动终止
 
     private func workspaceApp(bundleId: String) -> NSRunningApplication? {
